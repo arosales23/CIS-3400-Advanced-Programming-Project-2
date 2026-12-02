@@ -79,3 +79,6 @@ Modeling uniforms as separate parts, since most students have mismatched numbers
 Preventing one item from being checked out more than once. <br>
 Handling retired items without losing history. <br>
 Possibly importing inventory from existing spreadsheets. <br>
+
+### <u>Demo of Web Application:</u>
+<a href="https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit.app/">Web Application</a>
