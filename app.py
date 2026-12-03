@@ -16,8 +16,8 @@ import db
 
 st.set_page_config(page_title="Band Inventory", page_icon="🎺", layout="wide")
 
-if not db.DB_PATH.exists():
-    st.error("Database not found. In this folder, run:  python create_db.py --reset --sample")
+if not db.DATABASE_URL and not db.DB_PATH.exists():
+    st.error("Database not found. Configure DATABASE_URL or create the local database.")
     st.stop()
 
 TYPE_NAMES = {"Instrument": "Instrument", "UniformPiece": "Uniform piece", "Equipment": "Equipment"}
