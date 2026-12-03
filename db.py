@@ -8,6 +8,8 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import psycopg2
+import streamlit as st
 
 DB_PATH = Path(__file__).parent / "band_inventory.db"
 
@@ -46,7 +48,52 @@ def _table(item_type):
     return item_type
 
 
+def _get_database_url():
+    url = os.getenv("DATABASE_URL")
+    if url:
+        return url
+
+    try:
+        return st.secrets["DATABASE_URL"]
+    except Exception:
+        return None
+
+
+DATABASE_URL = _get_database_url()
+
+
+class PostgresConnection:
+    def __init__(self, connection):
+        self.raw = connection
+
+    def execute(self, sql, params=()):
+        cursor = self.raw.cursor()
+        cursor.execute(sql.replace("?", "%s"), tuple(params))
+        return cursor
+
+    def close(self):
+        self.raw.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is None:
+            self.raw.commit()
+        else:
+            self.raw.rollback()
+        return False
+
+
 def connect():
+    if DATABASE_URL:
+        connection = psycopg2.connect(
+            DATABASE_URL,
+            sslmode="require",
+            connect_timeout=10
+        )
+        return PostgresConnection(connection)
+
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -54,8 +101,14 @@ def connect():
 
 def query(sql, params=()):
     with closing(connect()) as conn:
-        return pd.read_sql_query(sql, conn, params=list(params))
+        if isinstance(conn, PostgresConnection):
+            return pd.read_sql_query(
+                sql.replace("?", "%s"),
+                conn.raw,
+                params=list(params)
+            )
 
+        return pd.read_sql_query(sql, conn, params=list(params))
 
 def _today():
     return date.today().isoformat()
@@ -208,7 +261,7 @@ def check_out(item_type, item_id, student_id, staff_id, notes=None):
                 (t, item_id, student_id, _today(), staff_id, notes or None),
             )
             conn.execute(f"UPDATE {t} SET status = 'Checked Out' WHERE id = ?", (item_id,))
-    except sqlite3.IntegrityError as e:
+    except (sqlite3.IntegrityError, psycopg2.IntegrityError) as e:
         raise ValueError(f"Could not check out: {e}") from e
 
 
