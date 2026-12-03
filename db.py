@@ -2,6 +2,7 @@
 
 All SQL lives here so app.py only deals with the interface.
 """
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date
