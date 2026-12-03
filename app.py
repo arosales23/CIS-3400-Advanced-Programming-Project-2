@@ -16,8 +16,8 @@ import db
 
 st.set_page_config(page_title="Band Inventory", page_icon="🎺", layout="wide")
 
-if not db.DATABASE_URL and not db.DB_PATH.exists():
-    st.error("Database not found. Configure DATABASE_URL or create the local database.")
+if not db.DB_PATH.exists():
+    st.error("Database not found. In this folder, run:  python create_db.py --reset --sample")
     st.stop()
 
 TYPE_NAMES = {"Instrument": "Instrument", "UniformPiece": "Uniform piece", "Equipment": "Equipment"}
@@ -142,6 +142,32 @@ def edit_item_form(item_type, items, prefix):
                 st.error(str(e))
 
 
+def delete_item_form(item_type, items, prefix):
+    """Permanently delete an item entered by mistake (for retiring old items, use the status form)."""
+    with st.expander("Delete an item entered by mistake"):
+        st.caption("This removes the item completely. To keep an old item's history, set it to "
+                   "Retired in the form above instead.")
+        if items.empty:
+            st.caption("No items to delete.")
+            return
+        ids = items["id"].astype(int).tolist()
+        labels = dict(zip(ids, items["label"]))
+        item_id = st.selectbox("Item to delete", ids, format_func=lambda i: labels[i], key=f"{prefix}_del_item")
+        n = db.item_history_count(item_type, int(item_id))
+        with_history = False
+        if n:
+            st.warning(f"{labels[item_id]} appears in {n} checkout record(s), including any current checkout.")
+            with_history = st.checkbox(f"Also delete its {n} checkout record(s)", key=f"{prefix}_del_hist_{item_id}")
+        sure = st.checkbox("I understand this can't be undone", key=f"{prefix}_del_sure_{item_id}")
+        if st.button("Delete permanently", key=f"{prefix}_del_go", disabled=not sure or (bool(n) and not with_history)):
+            try:
+                db.delete_item(item_type, int(item_id), delete_history=with_history)
+                flash("success", f"Deleted {labels[item_id]}.")
+                st.rerun()
+            except ValueError as e:
+                st.error(str(e))
+
+
 def tab_instruments():
     f = filters("inst")
     items = db.list_items("Instrument", **{k: v for k, v in f.items() if k != "part"})
@@ -172,6 +198,7 @@ def tab_instruments():
                     except Exception as e:
                         st.error(f"Could not add: {e}")
     edit_item_form("Instrument", items, "inst")
+    delete_item_form("Instrument", items, "inst")
 
 
 def tab_equipment():
@@ -196,6 +223,7 @@ def tab_equipment():
                     flash("success", f"Added {name.strip()}.")
                     st.rerun()
     edit_item_form("Equipment", items, "equip")
+    delete_item_form("Equipment", items, "equip")
 
 
 def tab_uniforms():
@@ -218,6 +246,7 @@ def tab_uniforms():
                 flash("success", f"Added {part}.")
                 st.rerun()
     edit_item_form("UniformPiece", items, "uni")
+    delete_item_form("UniformPiece", items, "uni")
 
 
 def tab_folders():
@@ -255,6 +284,23 @@ def tab_folders():
                 db.return_folder(int(rid))
                 flash("success", f"{omap[rid]} returned.")
                 st.rerun()
+
+    with st.expander("Delete a folder entered by mistake"):
+        st.caption("Only folders that aren't assigned to a student can be deleted. Return it first if needed.")
+        spare = df[df["state"] == "Unassigned"]
+        if spare.empty:
+            st.caption("No unassigned folders.")
+        else:
+            dmap = {int(r.id): f"Folder #{int(r.number)}" for r in spare.itertuples()}
+            did = st.selectbox("Folder to delete", list(dmap), format_func=lambda i: dmap[i], key="del_folder")
+            sure = st.checkbox("I understand this can't be undone", key=f"del_folder_sure_{did}")
+            if st.button("Delete folder", disabled=not sure, key="del_folder_go"):
+                try:
+                    db.delete_folder(int(did))
+                    flash("success", f"Deleted {dmap[did]}.")
+                    st.rerun()
+                except ValueError as e:
+                    st.error(str(e))
 
 
 def page_inventory():
@@ -319,6 +365,21 @@ def page_students():
                     db.add_student(name.strip(), email.strip())
                     flash("success", f"Added {name.strip()}.")
                     st.rerun()
+
+    with st.expander("Delete a student entered by mistake"):
+        st.caption("Only students with no checkouts and no folder can be deleted.")
+        if not ids:
+            st.caption("No students.")
+        else:
+            did = st.selectbox("Student to delete", ids, format_func=lambda i: labels[i], key="del_student")
+            sure = st.checkbox("I understand this can't be undone", key=f"del_student_sure_{did}")
+            if st.button("Delete student", disabled=not sure, key="del_student_go"):
+                try:
+                    db.delete_student(int(did))
+                    flash("success", f"Deleted {labels[did]}.")
+                    st.rerun()
+                except ValueError as e:
+                    st.error(str(e))
 
 
 # ------------------------------------------------------------ check out/in
@@ -406,9 +467,27 @@ def page_staff():
             label = "Deactivate" if is_active else "Activate"
             if st.button(label):
                 db.set_staff_active(int(sid), not is_active)
+                st.session_state.pop("recorded_by", None)
                 flash("success", f"{label}d.")
                 st.rerun()
             st.caption("Deactivating keeps their name on old records.")
+
+    with st.expander("Delete a staff member entered by mistake"):
+        st.caption("Only people not named on any checkout can be deleted. Otherwise deactivate them above.")
+        if df.empty:
+            st.caption("No staff.")
+        else:
+            dmap = {int(r.id): r.name for r in df.itertuples()}
+            did = st.selectbox("Person to delete", list(dmap), format_func=lambda i: dmap[i], key="del_staff")
+            sure = st.checkbox("I understand this can't be undone", key=f"del_staff_sure_{did}")
+            if st.button("Delete staff member", disabled=not sure, key="del_staff_go"):
+                try:
+                    db.delete_staff(int(did))
+                    st.session_state.pop("recorded_by", None)
+                    flash("success", f"Deleted {dmap[did]}.")
+                    st.rerun()
+                except ValueError as e:
+                    st.error(str(e))
 
 
 {"Dashboard": page_dashboard, "Inventory": page_inventory, "Students": page_students,
