@@ -1,6 +1,8 @@
-"""Database layer for the Band Inventory app (SQLite).
+"""Database layer for the Band Inventory app.
 
-All SQL lives here so app.py only deals with the interface.
+Uses Supabase PostgreSQL when DATABASE_URL is configured; otherwise uses
+ the local SQLite database. All SQL lives here so app.py only deals with
+ the interface.
 """
 import os
 import sqlite3
@@ -13,6 +15,46 @@ import psycopg2
 import streamlit as st
 
 DB_PATH = Path(__file__).parent / "band_inventory.db"
+
+
+def _get_database_url():
+    """Read the database URL from the environment or Streamlit secrets."""
+    url = os.getenv("DATABASE_URL")
+    if url:
+        return url
+
+    try:
+        return st.secrets["DATABASE_URL"]
+    except Exception:
+        return None
+
+
+DATABASE_URL = _get_database_url()
+
+
+class PostgresConnection:
+    """Small adapter so the existing SQLite-style db.py calls work with psycopg2."""
+
+    def __init__(self, raw_connection):
+        self.raw = raw_connection
+
+    def execute(self, statement, params=()):
+        cursor = self.raw.cursor()
+        cursor.execute(statement.replace("?", "%s"), tuple(params))
+        return cursor
+
+    def close(self):
+        self.raw.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is None:
+            self.raw.commit()
+        else:
+            self.raw.rollback()
+        return False
 
 ITEM_TYPES = ["Instrument", "UniformPiece", "Equipment"]
 STATUSES = ["Available", "Checked Out", "In Repair", "Lost", "Retired"]
@@ -49,67 +91,35 @@ def _table(item_type):
     return item_type
 
 
-def _get_database_url():
-    url = os.getenv("DATABASE_URL")
-    if url:
-        return url
-
-    try:
-        return st.secrets["DATABASE_URL"]
-    except Exception:
-        return None
-
-
-DATABASE_URL = _get_database_url()
-
-
-class PostgresConnection:
-    def __init__(self, connection):
-        self.raw = connection
-
-    def execute(self, sql, params=()):
-        cursor = self.raw.cursor()
-        cursor.execute(sql.replace("?", "%s"), tuple(params))
-        return cursor
-
-    def close(self):
-        self.raw.close()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        if exc_type is None:
-            self.raw.commit()
-        else:
-            self.raw.rollback()
-        return False
-
-
 def connect():
+    """Connect to Supabase when configured, otherwise use local SQLite."""
     if DATABASE_URL:
-        connection = psycopg2.connect(
+        raw_connection = psycopg2.connect(
             DATABASE_URL,
             sslmode="require",
-            connect_timeout=10
+            connect_timeout=10,
         )
-        return PostgresConnection(connection)
+        return PostgresConnection(raw_connection)
 
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
-def query(sql, params=()):
+def query(statement, params=()):
+    """Run a SELECT and return its results as a pandas DataFrame."""
     with closing(connect()) as conn:
         if isinstance(conn, PostgresConnection):
-            return pd.read_sql_query(
-                sql.replace("?", "%s"),
-                conn.raw,
-                params=list(params)
-            )
+            cursor = conn.execute(statement, params)
+            try:
+                rows = cursor.fetchall()
+                columns = [description[0] for description in cursor.description]
+                return pd.DataFrame.from_records(rows, columns=columns)
+            finally:
+                cursor.close()
 
-        return pd.read_sql_query(sql, conn, params=list(params))
+        return pd.read_sql_query(statement, conn, params=list(params))
+
 
 def _today():
     return date.today().isoformat()
@@ -199,6 +209,33 @@ def update_item(item_type, item_id, status, condition):
             raise ValueError("This item is checked out. Check it in first.")
         conn.execute(f"UPDATE {t} SET status = ?, eq_condition = ? WHERE id = ?",
                      (status, condition, item_id))
+
+
+def item_history_count(item_type, item_id):
+    """How many checkout records (open or returned) mention this item."""
+    t = _table(item_type)
+    row = query("SELECT COUNT(*) AS n FROM Checkout WHERE item_type = ? AND item_id = ?", (t, item_id))
+    return int(row["n"].iloc[0])
+
+
+def delete_item(item_type, item_id, delete_history=False):
+    """Permanently delete an item that was entered by mistake.
+
+    If the item has checkout records, they are only deleted too when
+    delete_history=True. Everything happens in one transaction.
+    """
+    t = _table(item_type)
+    with closing(connect()) as conn, conn:
+        if conn.execute(f"SELECT 1 FROM {t} WHERE id = ?", (item_id,)).fetchone() is None:
+            raise ValueError("Item not found.")
+        n = conn.execute(
+            "SELECT COUNT(*) FROM Checkout WHERE item_type = ? AND item_id = ?", (t, item_id)
+        ).fetchone()[0]
+        if n and not delete_history:
+            raise ValueError(f"This item has {n} checkout record(s). Delete them with it, "
+                             "or mark the item Retired instead.")
+        conn.execute("DELETE FROM Checkout WHERE item_type = ? AND item_id = ?", (t, item_id))
+        conn.execute(f"DELETE FROM {t} WHERE id = ?", (item_id,))
 
 
 # --------------------------------------------------------------- checkouts
@@ -297,6 +334,19 @@ def add_student(name, email):
         conn.execute("INSERT INTO Student (name, email) VALUES (?, ?)", (name, email or None))
 
 
+def delete_student(student_id):
+    """Delete a student entered by mistake. Students with checkouts or a folder are protected."""
+    with closing(connect()) as conn, conn:
+        if conn.execute("SELECT 1 FROM Student WHERE id = ?", (student_id,)).fetchone() is None:
+            raise ValueError("Student not found.")
+        n = conn.execute("SELECT COUNT(*) FROM Checkout WHERE student_id = ?", (student_id,)).fetchone()[0]
+        if n:
+            raise ValueError(f"This student has {n} checkout record(s), so they can't be deleted.")
+        if conn.execute("SELECT COUNT(*) FROM Folder WHERE student_id = ?", (student_id,)).fetchone()[0]:
+            raise ValueError("This student has a folder. Return the folder first.")
+        conn.execute("DELETE FROM Student WHERE id = ?", (student_id,))
+
+
 # ------------------------------------------------------------------- staff
 def staff(active_only=False):
     sql = "SELECT id, name, role, active FROM Staff"
@@ -313,6 +363,21 @@ def add_staff(name, role):
 def set_staff_active(staff_id, active):
     with closing(connect()) as conn, conn:
         conn.execute("UPDATE Staff SET active = ? WHERE id = ?", (1 if active else 0, staff_id))
+
+
+def delete_staff(staff_id):
+    """Delete a staff member entered by mistake. Anyone named on a checkout is protected."""
+    with closing(connect()) as conn, conn:
+        if conn.execute("SELECT 1 FROM Staff WHERE id = ?", (staff_id,)).fetchone() is None:
+            raise ValueError("Staff member not found.")
+        n = conn.execute(
+            "SELECT COUNT(*) FROM Checkout WHERE checked_out_by = ? OR checked_in_by = ?",
+            (staff_id, staff_id),
+        ).fetchone()[0]
+        if n:
+            raise ValueError(f"{n} checkout record(s) name this person, so they can't be deleted. "
+                             "Deactivate them instead.")
+        conn.execute("DELETE FROM Staff WHERE id = ?", (staff_id,))
 
 
 # ----------------------------------------------------------------- folders
@@ -349,3 +414,14 @@ def return_folder(folder_id):
             "UPDATE Folder SET student_id = NULL, date_picked_up = NULL WHERE id = ?",
             (folder_id,),
         )
+
+
+def delete_folder(folder_id):
+    """Delete a folder entered by mistake. It must not be assigned to a student."""
+    with closing(connect()) as conn, conn:
+        row = conn.execute("SELECT student_id FROM Folder WHERE id = ?", (folder_id,)).fetchone()
+        if row is None:
+            raise ValueError("Folder not found.")
+        if row[0] is not None:
+            raise ValueError("This folder is assigned to a student. Return it first.")
+        conn.execute("DELETE FROM Folder WHERE id = ?", (folder_id,))
