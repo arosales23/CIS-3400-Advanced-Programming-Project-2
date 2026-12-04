@@ -87,5 +87,15 @@ Preventing one item from being checked out more than once. <br>
 Handling retired items without losing history. <br>
 Possibly importing inventory from existing spreadsheets. <br>
 
-### <u>Demo of Web Application:</u>
+### Demo of Web Application:
 <a href="https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit.app/">Web Application</a>
+
+### Future Improvements:
+1. Add a way that allows data to be edited without the need to have the database application open at all times
+2. Use more restrictions, such as email addresses, name length, etc.
+---
+
+#### Documentation Timeline
+- **Deliverable 1 – November 16:** Complete the project overview, planned features, proposed technologies, preliminary architecture diagram, and planned project structure. These are planning sections and may change as development progresses.
+- **Deliverable 2 – November 23:** Update the README to reflect implementation progress and initial testing.
+- **Final Deliverable – December 8:** Complete all sections, verify setup instructions, add screenshots, and provide final links.
