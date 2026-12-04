@@ -31,12 +31,19 @@ Track the qualities of [maybe just instruments and some equipment] (i.e., Profes
       <td>Main programming language</td>
     </tr>
     <tr>
-      <td>Flask/Streamlit</td>
+      <td>SQL</td>
+      <td>Secondary programming language to store, retrieve, update, and manage data</td>
+    <tr>
+      <td>Streamlit</td>
       <td>Web interface and application framework</td>
     </tr>
     <tr>
-      <td>SQLite / MongoDB</td>
-      <td>Data Storage</td>
+      <td>Supabase</td>
+      <td>Data Storage (Online)</td>
+    </tr>
+    <tr>
+      <td>SQL</td>
+      <td>Data Storage Fallback (Local Storage)</td>
     </tr>
   </tbody>
 </table>
