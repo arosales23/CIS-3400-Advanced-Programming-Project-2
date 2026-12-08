@@ -92,7 +92,7 @@ Possibly importing inventory from existing spreadsheets. <br>
 
 ### Future Improvements:
 1. Add a way that allows data to be edited without the need to have the database application open at all times
-2. Use more restrictions, such as email addresses, name length, etc.
+2. Use more restrictions, such as specific email addresses, name length, etc.
 ---
 
 #### Documentation Timeline
