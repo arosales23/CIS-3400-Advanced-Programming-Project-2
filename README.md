@@ -82,6 +82,12 @@ Preventing one item from being checked out more than once. <br>
 Handling retired items without losing history. <br>
 Possibly importing inventory from existing spreadsheets. <br>
 
+### Entity-Relation Database:
+<figure>
+  <figurecaption>Sketch of ERD Diagram</figurecaption>
+  <img src="Loan_Ranger_ERD.png">
+</figure>
+
 ### Running the Application:
 ## 6. Installation and Running the Application
 
