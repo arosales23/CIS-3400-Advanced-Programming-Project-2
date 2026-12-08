@@ -236,7 +236,10 @@ https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit
 2. Use more restrictions, such as specific email addresses, name length, etc.
 ---
 
-#### Documentation Timeline
+#### Documentation Timeline:
 - **Deliverable 1 – November 16:** Complete the project overview, planned features, proposed technologies, preliminary architecture diagram, and planned project structure. These are planning sections and may change as development progresses.
 - **Deliverable 2 – November 23:** Update the README to reflect implementation progress and initial testing.
 - **Final Deliverable – December 8:** Complete all sections, verify setup instructions, add screenshots, and provide final links.
+
+### Application Showcase:
+<a href="Loan Ranger.pptx">PowerPoint Presentation Showcasing Application</a>
