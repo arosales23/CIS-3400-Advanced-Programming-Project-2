@@ -14,7 +14,7 @@ import streamlit as st
 
 import db
 
-st.set_page_config(page_title="Band Inventory", page_icon="🎺", layout="wide")
+st.set_page_config(page_title="Band Inventory", layout="wide")
 
 if not db.DB_PATH.exists():
     st.error("Database not found. In this folder, run:  python create_db.py --reset --sample")
