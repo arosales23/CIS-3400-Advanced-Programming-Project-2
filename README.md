@@ -143,12 +143,12 @@ Testing <br>
 
 ### Application Screenshots:
 <figure>
-  <figurecaption>Sketch of Checkout Page</figurecaption>
-  <img src="streamlit-out.png" alt="Sketch of Checkout Page:">
+  <figurecaption>Dashbaord Page:</figurecaption>
+  <img src="Dashboard_Actual.png" alt="Dashboard Page">
 </figure>
 <figure>
-  <figurecaption>Sketch of Checkout Page</figurecaption>
-  <img src="streamlit-out.png" alt="Sketch of Checkout Page:">
+  <figurecaption>Student Page:</figurecaption>
+  <img src="Students Actual.png" alt="Student Page">
 </figure>
 
 ### Project Links:
