@@ -82,6 +82,74 @@ Preventing one item from being checked out more than once. <br>
 Handling retired items without losing history. <br>
 Possibly importing inventory from existing spreadsheets. <br>
 
+### Running the Application:
+## 6. Installation and Running the Application
+
+The Band Inventory application is built using Python, Streamlit, and Supabase PostgreSQL. Follow the instructions below to access or run the application.
+
+#### Option 1: Run the Deployed Application
+The application is hosted through Streamlit Community Cloud, so you do not need to install anything. <br>
+
+Open this link: <br>
+https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit.app/
+
+#### Option 2: Run the Application Locally
+
+**Step 1: Clone the GitHub repository**
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/arosales23/CIS-3400-Advanced-Programming-Project-2.git
+```
+
+Navigate into the project folder:
+
+```bash
+cd CIS-3400-Advanced-Programming-Project-2
+```
+
+**Step 2: Install the required dependencies**
+
+Install the Python packages listed in `requirements.txt`:
+
+```bash
+pip install -r requirements.txt
+```
+
+**Step 3: Configure the Supabase database connection**
+
+The application uses Supabase PostgreSQL to store inventory and student information.
+
+1. Create or access a Supabase project.
+2. Make sure the database has the required seven tables and schema.
+3. Create a `.streamlit` folder in the project directory if one does not already exist.
+4. Inside that folder, create a file named `secrets.toml`.
+5. Add your Supabase database connection string:
+
+```toml
+DATABASE_URL = "your-supabase-connection-string"
+```
+
+Replace the placeholder with your own Supabase connection string. Never share or commit your database password or connection credentials.
+
+**Step 4: Start the application**
+
+In the terminal, run:
+
+```bash
+streamlit run app.py
+```
+
+Streamlit will provide a local URL, usually:
+
+```text
+http://localhost:8501
+```
+
+Open that URL in your web browser to use the application.
+
+**Important:** The application requires a working Supabase database connection. Anyone running their own copy locally must configure their own Supabase project and database connection before starting the application.
 
 ### Testing and Validation:
 <table>
@@ -153,7 +221,9 @@ Testing <br>
 
 ### Project Links:
 GitHub Repository: <br>
-Deployed Application: 
+https://github.com/arosales23/CIS-3400-Advanced-Programming-Project-2
+Deployed Application: <br>
+https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit.app/
 
 ### Future Improvements:
 1. Add a way that allows data to be edited without the need to have the database application open at all times
