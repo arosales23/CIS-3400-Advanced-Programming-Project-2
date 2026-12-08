@@ -31,9 +31,6 @@ Track the qualities of [maybe just instruments and some equipment] (i.e., Profes
       <td>Main programming language</td>
     </tr>
     <tr>
-      <td>SQL</td>
-      <td>Secondary programming language to store, retrieve, update, and manage data</td>
-    <tr>
       <td>Streamlit</td>
       <td>Web interface and application framework</td>
     </tr>
@@ -43,7 +40,7 @@ Track the qualities of [maybe just instruments and some equipment] (i.e., Profes
     </tr>
     <tr>
       <td>SQL</td>
-      <td>Data Storage Fallback (Local Storage)</td>
+      <td>Data Storage Fallback (Local Storage) & Secondary programming language</td>
     </tr>
   </tbody>
 </table>
@@ -62,8 +59,6 @@ Track the qualities of [maybe just instruments and some equipment] (i.e., Profes
 <b>Folder:</b> ID, Number, Student ID (can be blank because not all folders are used) <b>(No Checkout because students pick them up themselves, and they are expected to return them within a timeframe)</b> <br>
 
 <b>Checkout:</b> ID, Item Type (Instrument, Equipment, UniformPiece), Item ID (ID in item's table), Student ID, Date Checked Out, Date Checked In (blank until returned), Checked Out By (Staff), Checked In By (Staff) (blank until returned) <br>
-
-[On Checked Out/In By, add dropdown menu]
 
 ### Preliminary Interface Sketch:
 <figure>
@@ -87,8 +82,78 @@ Preventing one item from being checked out more than once. <br>
 Handling retired items without losing history. <br>
 Possibly importing inventory from existing spreadsheets. <br>
 
-### Demo of Web Application:
-<a href="https://cis-3400-advanced-programming-project-2-j6uqxgmfxxikdqduipiav9.streamlit.app/">Web Application</a>
+
+### Testing and Validation:
+<table>
+  <tr>
+    <th>Test</th>
+    <th>Expected Result</th>
+    <th>Actual Result</th>
+  </tr>
+  <tr>
+    <td>Normal user input</td>
+    <td>Application processes input</td>
+    <td>Passed. The application successfully saves inventory, student, and staff information. New records remain saved after refreshing.</td>
+  </tr>
+  <tr>
+    <td>Invalid or missing input</td>
+    <td>Helpful error message</td>
+    <td>Partially tested. The application includes input validation and error handling. Additional testing is needed for all invalid or missing input scenarios.</td>
+  </tr>
+  <tr>
+    <td>Model/database/API interaction</td>
+    <td>Correct response</td>
+    <td>Passed. The application successfully connects to Supabase, retrieves records, and saves changes across all seven database tables.</td>
+  </tr>
+  <tr>
+    <td>Additional feature</td>
+    <td>Feature works correctly</td>
+    <td>Passed. The checkout system assigns instruments to students, updates item availability, and preserves checkout information after refreshing.</td>
+  </tr>
+</table>
+
+### AI-Assisted Development Disclosure:
+Claude and ChatGPT were used for this project
+
+### AI Usage:
+AI was used to:
+Aid the framework of the application <br>
+Clean overlaps within tables
+Create app.py and edit database files
+Create most data records
+
+### Student Contributions:
+Problem and solution <br>
+Created tables, attributes, and some entries <br>
+Band concepts (such as separate uniform parts, equipment qualities, etc.) <br>
+Testing <br>
+I reviewed, tested, and can explain the code and technologies used in my application, including code developed with AI assistance.
+
+### Challenges & Lessons Learned:
+Challenges: <br>
+Transferring the database from local to online <br>
+Data persistence <br>
+Troubleshooting errors <br>
+
+Lessons Learned: <br>
+Database management <br>
+Cloud database integration <br>
+Data persistence <br>
+Testing <br>
+
+### Application Screenshots:
+<figure>
+  <figurecaption>Sketch of Checkout Page</figurecaption>
+  <img src="streamlit-out.png" alt="Sketch of Checkout Page:">
+</figure>
+<figure>
+  <figurecaption>Sketch of Checkout Page</figurecaption>
+  <img src="streamlit-out.png" alt="Sketch of Checkout Page:">
+</figure>
+
+### Project Links:
+GitHub Repository: <br>
+Deployed Application: 
 
 ### Future Improvements:
 1. Add a way that allows data to be edited without the need to have the database application open at all times
