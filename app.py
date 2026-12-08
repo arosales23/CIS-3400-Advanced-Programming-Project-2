@@ -51,7 +51,7 @@ def student_choices():
 
 
 # ---------------------------------------------------------------- sidebar
-st.sidebar.title("🎺 Band Inventory")
+st.sidebar.title("Band Inventory")
 page = st.sidebar.radio("Go to", PAGES, label_visibility="collapsed")
 st.sidebar.divider()
 
